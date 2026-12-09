@@ -2,8 +2,8 @@
 
 An interactive chess trainer that runs in any browser. It's one HTML file, works offline, and needs no install.
 
-- **Openings:** 30 classic openings and 6 traps, explained move by move, with a practice mode and star ratings.
-- **Tactics:** 38 puzzles in 10 themes (forks, pins, skewers, discovered attacks, double check, back-rank mates, mating patterns, deflection, removing the defender, promotion), each with a short lesson.
+- **Openings:** 30 classic openings and 6 traps, explained move by move, plus 90 sidelines that show how to react when your opponent deviates. Includes a practice mode, a "Surprise me" mode where the opponent picks a random line, and star ratings.
+- **Tactics:** 38 puzzles in 10 themes (forks, pins, skewers, discovered attacks, double check, back-rank mates, mating patterns, deflection, removing the defender, promotion), each with a short lesson. The defender varies its replies, and every winning answer is accepted.
 - **Play & analyse:** a built-in bot at three strengths, with an evaluation bar, best-move hints and opening names, plus FEN loading.
 
 You earn XP, levels and streaks as you go. Progress is saved in your browser.
