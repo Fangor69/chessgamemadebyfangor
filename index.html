@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Gambit Gym</title>
-<meta name="claude:search" content="An interactive chess training game with a menu of 30 classic openings and 6 traps, each taught move by move with explanations, plus 90 sidelines showing how to react when the opponent deviates, and a Surprise me practice mode. Also 38 tactics puzzles in 10 themes where the defender varies its replies, a bot to play and an analysis board with an evaluation bar. Walnut board with animated pieces, XP levels, streaks and confetti, like a chess course and puzzle trainer in one.">
+<meta name="claude:search" content="An interactive chess training game with a menu of 30 classic openings and 6 traps, each taught move by move with explanations, plus 90 sidelines showing how to react when the opponent deviates, a Surprise me practice mode, and three help levels for memorising each line (Show me arrows, Clues, Memory) with a cheat sheet of your moves and the reason for each. Also 38 tactics puzzles in 10 themes where the defender varies its replies, a bot to play and an analysis board with an evaluation bar. Walnut board with animated pieces, XP levels, streaks and confetti, like a chess course and puzzle trainer in one.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -81,7 +81,7 @@ h1,h2,h3{font-family:Archivo,Inter,sans-serif;letter-spacing:-.02em;line-height:
 .ov{position:absolute;inset:0;z-index:8;display:none;place-items:center;background:#1a120bb0;border-radius:6px;backdrop-filter:blur(2px)}
 .ov.on{display:grid;animation:fade .4s}
 @keyframes fade{from{opacity:0}}
-.ov div{background:var(--bg);padding:24px 28px;border-radius:16px;text-align:center;max-width:80%;box-shadow:0 20px 40px #0006;animation:pop .45s cubic-bezier(.3,1.6,.5,1)}
+.ov>div{background:var(--bg);padding:24px 28px;border-radius:16px;text-align:center;max-width:80%;box-shadow:0 20px 40px #0006;animation:pop .45s cubic-bezier(.3,1.6,.5,1)}
 .ov h2{font-size:32px;margin-bottom:6px}
 .under{grid-column:2;display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 .btn{border:1px solid var(--line);background:var(--pan);border-radius:10px;min-height:44px;padding:0 16px;font-weight:600;font-size:15px;transition:transform .12s,background .2s}
@@ -136,6 +136,22 @@ h1,h2,h3{font-family:Archivo,Inter,sans-serif;letter-spacing:-.02em;line-height:
 .rules summary{font-weight:700;cursor:pointer;min-height:32px;display:flex;align-items:center}
 .rules ol{margin:6px 0 4px;padding-left:20px;font-size:15px}
 .tip{font-size:14px;color:var(--mut);margin:0}
+.seg.help button{font-size:14px}
+.hintline{margin:10px 0 0!important;padding:8px 12px;border-radius:10px;background:color-mix(in srgb,var(--xp) 12%,transparent);border-left:4px solid var(--xp);font-size:15px}
+.plan{background:var(--bg);border-radius:12px;padding:10px 14px}
+.plan summary{font-weight:700;cursor:pointer;min-height:32px}
+.plan summary small{font-weight:500;color:var(--mut)}
+.plan ol{list-style:none;margin:6px 0 2px;padding:0;display:grid;gap:2px;max-height:280px;overflow:auto}
+.plan li{display:grid;grid-template-columns:28px 54px minmax(0,1fr);align-items:center;gap:8px;padding:3px 6px;border-radius:8px;font-size:14px;line-height:1.3}
+.plan li svg{width:28px;height:28px}
+.plan li b{font-family:Archivo,Inter,sans-serif;font-size:15px}
+.plan li span{color:var(--mut)}
+.plan li.ok{opacity:.6}.plan li.ok b{color:var(--ok)}
+.plan li.cur{background:color-mix(in srgb,var(--xp) 14%,transparent);box-shadow:inset 0 0 0 2px var(--xp)}
+.dots{display:inline-flex;gap:3px;vertical-align:middle;margin-right:3px}
+.dots i{width:8px;height:8px;border-radius:50%;border:1.5px solid currentColor;opacity:.45}
+.dots i.on{background:var(--gold);border-color:var(--gold);opacity:1}
+.ov .big{margin:10px 0}.ov .big .dots i{width:16px;height:16px;border-width:2px}
 #fxc{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:50}
 .float{position:fixed;z-index:51;font:800 22px Archivo;color:var(--xp);pointer-events:none;text-shadow:0 2px 0 var(--bg);animation:rise 1.2s ease-out forwards}
 @keyframes rise{to{transform:translateY(-70px);opacity:0}}
@@ -2377,13 +2393,26 @@ const sideName=c=>c==='w'?'White':'Black';
 const starSvg=(n)=>[1,2,3].map(i=>`<svg viewBox="0 0 16 16"><use href="#star" fill="${i<=n?'#f2b51d':'none'}" stroke="${i<=n?'#f2b51d':'currentColor'}" stroke-opacity=".35"/></svg>`).join('');
 function moveListHtml(sans,cur,clickable,dev){let h='';sans.forEach((s,i)=>{if(i%2===0)h+=`<span><i>${i/2+1}.</i>`;h+=`<button ${clickable?`data-ply="${i+1}"`:'tabindex="-1"'} class="${i+1===cur?'on':''}${i>=cur?' fut':''}${dev!=null&&dev>=0&&i>=dev?' dv':''}">${s}</button>`;if(i%2===1||i===sans.length-1)h+='</span>'});return h}
 // ===== Openings =====
-const OP={filter:'all',q:'',o:null,ply:0,mode:'watch',auto:null,miss:0,busy:false,done:false,li:0,surprise:false,lines:[]};
+const OP={filter:'all',q:'',o:null,ply:0,mode:'watch',auto:null,miss:0,busy:false,done:false,li:0,surprise:false,lines:[],help:'show',runHelp:0,hl:0,prepPly:-1,missPly:-1,from:0,tok:0,userMoves:0};
 const GROUPS=[['all','All'],['e4','1.e4'],['d4','1.d4'],['flank','Flank'],['trap','Traps']];
 const RULES=['Fight for the centre with pawns (e4, d4, ...d5, ...e5).','Develop knights and bishops before moving the same piece twice.','Knights before bishops is a good default.','Castle early to keep your king safe.','Do not bring the queen out early: it gets chased.','Connect your rooks, then put them on open files.','Do not grab pawns at the cost of development.','Every move should have a purpose: develop, control the centre or attack.','Watch f7 and f2: they are guarded only by the king.','If you know an opening, know its ideas, not only its moves.'];
+const HELP=[['show','Show me','A blue arrow shows every move and why. Just copy it.'],['clue','Clues','A clue names the piece and the idea. You find the square.'],['mem','Memory','Play from memory. Press Hint if you get stuck.']];
+const PN={p:'pawn',n:'knight',b:'bishop',r:'rook',q:'queen',k:'king'};
 const mvLab=(at,san)=>`${Math.floor(at/2)+1}${at%2?'...':'.'}${san}`;
 function linesOf(o){const mm=o.m.split(' '),nn=o.n.split('|');return[{name:'Main line',label:'Main line',at:-1,idea:o.idea,m:mm,n:nn}].concat((VARS[o.id]||[]).map(v=>{const vm=v.m.split(' ');const e=vm[0].replace(/[+]/g,'\\+');const sh=v.name.replace(new RegExp('(\\d+\\.{1,3}|\\.{3})?'+e+'(\\?\\?|!)?','g'),'').replace(/\s+/g,' ').trim();return{name:sh,label:mvLab(v.at,vm[0]),at:v.at,idea:v.idea,m:mm.slice(0,v.at).concat(vm),n:nn.slice(0,v.at).concat(v.n.split('|'))}}))}
 const nVars=o=>(VARS[o.id]||[]).length;
-const lnDone=(id,i)=>(S.ln&&S.ln[id]||[]).includes(i);
+const lvOf=(id,i)=>Math.max((S.lv&&S.lv[id]&&S.lv[id][i])||0,(S.ln&&S.ln[id]||[]).includes(i)?1:0);
+const dots=n=>`<span class="dots" aria-label="${n} of 3 levels">${[1,2,3].map(i=>`<i class="${i<=n?'on':''}"></i>`).join('')}</span>`;
+const why=t=>{const mm=t.match(/^.*?[a-z0-9)](?=[.;:!?](\s|$))/i);const s=(mm?mm[0]:t).trim();const w=s.split(' ');return w.length>10?w.slice(0,10).join(' ')+'…':s};
+function clueFor(m){if(m.flags.includes('k')||m.flags.includes('q'))return`Castle ${m.flags.includes('k')?'kingside':'queenside'} to keep your king safe`;if(m.promotion)return'Promote your pawn';
+ const wing='efgh'.includes(m.from[0])?'kingside':'queenside',home=m.from[1]===(m.color==='w'?'1':'8');let t;
+ if(m.captured)t=`Capture with your ${PN[m.piece]}`;
+ else if(m.piece==='p')t=`Push a ${'cdef'.includes(m.from[0])?'centre':wing} pawn`;
+ else if(home&&(m.piece==='n'||m.piece==='b'))t=`Develop your ${wing} ${PN[m.piece]}`;
+ else t=`Move your ${m.piece==='r'||m.piece==='n'||m.piece==='b'?wing+' ':''}${PN[m.piece]}`;
+ return t+(m.san.includes('+')?' with check':'')}
+function ourMoves(){const g=new Chess(),out=[];OP.sans.forEach((s,i)=>{const t=g.turn();const m=g.move(s);if(m&&t===OP.o.side)out.push({i,m,why:OP.notes[i]||''})});return out}
+function expMove(){const g=new Chess(G.fen());return g.move(OP.sans[OP.ply])}
 function opList(){ov.classList.remove('on');arrows();setEval(null);OP.o=null;
  const items=OPENINGS.filter(o=>(OP.filter==='all'||o.g===OP.filter)&&(!OP.q||(o.name+' '+o.eco+' '+o.tag).toLowerCase().includes(OP.q)));
  const done=Object.keys(S.op).length;
@@ -2398,60 +2427,97 @@ function opList(){ov.classList.remove('on');arrows();setEval(null);OP.o=null;
  under.innerHTML=`<button class="btn pri" id="rnd">Random opening</button>`;$('#rnd').onclick=()=>opOpen(OPENINGS[Math.floor(Math.random()*OPENINGS.length)].id,0);
  G=new Chess();lastMv=null;sel=null;hintSq=null;render()}
 function setLine(i){OP.li=i;const L=OP.lines[i];OP.sans=L.m;OP.notes=L.n}
-function opOpen(id,ply,mode,li){stopAuto();const o=OPENINGS.find(x=>x.id===id);OP.o=o;OP.lines=linesOf(o);setLine(li&&li<OP.lines.length?li:0);OP.mode=mode||'watch';OP.surprise=false;OP.miss=0;OP.wrong=0;OP.done=false;OP.msg=null;
+function opOpen(id,ply,mode,li){stopAuto();const o=OPENINGS.find(x=>x.id===id);OP.o=o;OP.lines=linesOf(o);setLine(li&&li<OP.lines.length?li:0);OP.mode=mode||'watch';OP.surprise=false;OP.miss=0;OP.wrong=0;OP.done=false;OP.msg=null;OP.busy=false;OP.from=0;
  setOrient(o.side);hintSq=null;arrows();opGoto(ply,true);if(!S.op[id]){S.op[id]=0;save()}}
+function watchArrow(){if(OP.mode!=='watch'||OP.ply>=OP.sans.length){arrows();return}const m=expMove();if(m)arrows([[m.from,m.to,G.turn()===OP.o.side?'#2c5cff':'#8a6a4c']])}
 function opGoto(k,fresh){k=Math.max(0,Math.min(OP.sans.length,k));const g=new Chess();let m=null;for(let i=0;i<k;i++)m=g.move(OP.sans[i]);
  const step=!fresh&&k===OP.ply+1;OP.ply=k;
  if(step){play(OP.sans[k-1])}else{G=g;lastMv=m;sel=null;render(fresh)}
  if(OP.mode==='watch'&&k===OP.sans.length&&!OP.done){OP.done=true;if((S.op[OP.o.id]||0)<1){S.op[OP.o.id]=1;award(10,lastMv&&lastMv.to)}}
- opPanel()}
-function opPanel(){const o=OP.o,k=OP.ply,pr=OP.mode==='practice',L=OP.lines[OP.li];
+ watchArrow();opPanel()}
+// help for the user's move at the current ply: hl 0 none, 1 text clue, 2 clue + glowing piece, 3 arrow
+function opPrep(){const k=OP.ply;if(OP.mode!=='practice'||OP.busy||k>=OP.sans.length||G.turn()!==OP.o.side||OP.prepPly===k)return;OP.prepPly=k;OP.wrong=0;
+ OP.hl=OP.help==='show'?3:OP.help==='clue'?1:0;applyHint()}
+function applyHint(){const m=expMove();arrows();hintSq=null;if(m){if(OP.hl>=2)hintSq=m.from;if(OP.hl>=3)arrows([[m.from,m.to,'#2c5cff']])}marks()}
+function hintText(){const m=expMove();if(!m||!OP.hl)return'';const note=OP.notes[OP.ply]||'',c=clueFor(m),w=why(note);
+ const wy=w.split(' ').length<3||c.toLowerCase().includes(w.toLowerCase())?'':` Why: ${w}${/…$/.test(w)?'':'.'}`;
+ if(OP.hl>=3)return`Play <b>${m.san}</b> (follow the blue arrow). ${note}`;
+ if(OP.hl===2)return`Clue: ${c}. It is the glowing piece.${wy}`;
+ return`Clue: ${c}.${wy}`}
+function planHtml(pr){const k=OP.ply,side=OP.o.side,ms=ourMoves(),mem=pr&&OP.help==='mem',clue=pr&&OP.help==='clue';
+ const open=OP.planOpen==null?!mem:OP.planOpen;
+ return`<details class="plan"${open?' open':''}><summary>Your moves in this line${mem?' <small>(peeking counts as a hint)</small>':clue?' <small>(pieces and ideas only)</small>':''}</summary><ol>${ms.map(x=>{const past=x.i<k,cur=x.i===k;
+  const san=clue&&!past&&!(cur&&OP.hl>=3)?'?':x.m.san;
+  return`<li class="${past?'ok':''}${cur?' cur':''}"><svg viewBox="0 0 40 40" aria-hidden="true"><use href="#${side}${x.m.piece}"/></svg><b>${san}</b><span>${x.why}</span></li>`}).join('')}</ol></details>`}
+function opPanel(){const o=OP.o,k=OP.ply,pr=OP.mode==='practice',L=OP.lines[OP.li];opPrep();
  const last=k?OP.sans[k-1]:null;const mvLabel=last?mvLab(k-1,last):'Start position';
  const atDev=L.at>=0&&k-1===L.at;
+ const yourTurn=pr&&!OP.busy&&k<OP.sans.length&&G.turn()===o.side;
  let noteTxt=k?OP.notes[k-1]:L.idea;let cls='note';
  if(pr&&OP.msg){noteTxt=OP.msg.t;cls+=' '+OP.msg.c}
- const yourTurn=pr&&k<OP.sans.length&&G.turn()===o.side;
+ const ht=yourTurn?hintText():'';
  panel.innerHTML=`<div class="row" style="justify-content:space-between"><button class="back" id="bk">← Openings list</button><a class="back" href="#menu" style="text-decoration:none">Menu</a></div><select class="search" id="opsel" aria-label="Choose an opening">${OGROUPS.map(([g,l])=>`<optgroup label="${l}">${OPENINGS.filter(x=>x.g===g).map(x=>`<option value="${x.id}"${x.id===o.id?' selected':''}>${x.name}</option>`).join('')}</optgroup>`).join('')}</select>
  <div><h2>${o.name}</h2><p class="meta">${o.eco} · you play ${sideName(o.side)} · ${o.tag}</p></div>
  <div class="seg"><button data-md="watch" class="${pr?'':'on'}">Watch &amp; learn</button><button data-md="practice" class="${pr&&!OP.surprise?'on':''}">Practise line</button>${OP.lines.length>1?`<button data-md="surprise" class="${pr&&OP.surprise?'on':''}">Surprise me</button>`:''}</div>
- <div class="${cls}${atDev&&!pr?' dev':''}"><span class="mv">${mvLabel}${atDev?` <em class="tag">Sideline</em>`:''}</span><p>${noteTxt}</p>${atDev&&!pr?`<p class="tip" style="margin-top:8px"><b>How to react:</b> ${L.idea}</p>`:''}${yourTurn?`<p class="tip" style="margin-top:8px">Your move as ${sideName(o.side)}: find move ${Math.floor(k/2)+1}.</p>`:''}${pr&&k===OP.sans.length?`<p class="tip" style="margin-top:8px">Line complete with ${OP.miss} mistake${OP.miss===1?'':'s'}.</p>`:''}</div>
+ ${pr?`<div><p class="tip" style="margin:0 0 6px"><b>Help level:</b> ${HELP.find(h=>h[0]===OP.help)[2]}</p><div class="seg help" role="group" aria-label="Help level">${HELP.map(([k2,l],i)=>`<button data-hp="${k2}" class="${OP.help===k2?'on':''}">${i+1}. ${l}</button>`).join('')}</div></div>`:''}
+ <div class="${cls}${atDev&&!pr?' dev':''}"><span class="mv">${yourTurn?`Your turn · move ${Math.floor(k/2)+1}`:mvLabel}${atDev?` <em class="tag">Sideline</em>`:''}</span><p>${noteTxt}</p>${ht?`<p class="hintline">${ht}</p>`:''}${atDev&&!pr?`<p class="tip" style="margin-top:8px"><b>How to react:</b> ${L.idea}</p>`:''}</div>
+ ${planHtml(pr)}
  <div class="moves">${moveListHtml(pr?OP.sans.slice(0,k):OP.sans,k,!pr,L.at)}</div>
- ${OP.lines.length>1?`<div><p class="tip" style="margin:0 0 6px">${pr&&OP.surprise?'Surprise mode: the opponent picks a random line each time.':'Lines: what to do when your opponent plays something else.'}</p><div class="chips lines">${OP.lines.map((l,i)=>`<button class="chip${i===OP.li?' on':''}" data-li="${i}" title="${l.name||l.label}">${lnDone(o.id,i)?'✓ ':''}${l.label}${i?` <span class="lg">${l.name}</span>`:''}</button>`).join('')}</div></div>`:''}
- <div class="row"><span class="stars">${starSvg(S.op[o.id]||0)}</span><span class="tip">Watch for 1 star, practise for 2, no mistakes for 3. ✓ marks lines you have practised.</span></div>`;
+ ${OP.lines.length>1?`<div><p class="tip" style="margin:0 0 6px">${pr&&OP.surprise?'Surprise mode: the opponent picks a random line each time.':'Lines: what to do when your opponent plays something else. The three dots show your level on each line.'}</p><div class="chips lines">${OP.lines.map((l,i)=>`<button class="chip${i===OP.li?' on':''}" data-li="${i}" title="${l.name||l.label}">${dots(lvOf(o.id,i))} ${l.label}${i&&l.name?` <span class="lg">${l.name}</span>`:''}</button>`).join('')}</div></div>`:''}
+ <div class="row"><span class="stars">${starSvg(S.op[o.id]||0)}</span><span class="tip">Watch for 1 star, practise for 2, finish from Memory with no mistakes or hints for 3.</span></div>`;
  $('#bk').onclick=()=>{stopAuto();opList()};$('#opsel').onchange=e=>{stopAuto();ov.classList.remove('on');opOpen(e.target.value,0)};
- panel.querySelectorAll('[data-md]').forEach(b=>b.onclick=()=>{OP.msg=null;const md=b.dataset.md;if(md==='practice')opPractice(false);else if(md==='surprise')opPractice(true);else{OP.mode='watch';OP.surprise=false;OP.done=false;opGoto(OP.ply,true)}});
+ const toWatch=()=>{stopAuto();OP.mode='watch';OP.surprise=false;OP.done=false;OP.busy=false;hintSq=null;opGoto(OP.ply,true)};
+ panel.querySelectorAll('[data-md]').forEach(b=>b.onclick=()=>{OP.msg=null;const md=b.dataset.md;if(md==='practice')opPractice(false);else if(md==='surprise')opPractice(true);else toWatch()});
+ panel.querySelectorAll('[data-hp]').forEach(b=>b.onclick=()=>{const ni=HELP.findIndex(h=>h[0]===b.dataset.hp),oi=HELP.findIndex(h=>h[0]===OP.help);if(ni===oi)return;OP.help=HELP[ni][0];OP.planOpen=null;
+  if(OP.userMoves===0||OP.ply>=OP.sans.length)OP.runHelp=ni;else if(ni>oi){toast('Starting the line again with '+HELP[ni][1]);opPractice(OP.surprise,true);return}else OP.runHelp=Math.min(OP.runHelp,ni);
+  OP.prepPly=-1;opPanel()});
  panel.querySelectorAll('[data-li]').forEach(b=>b.onclick=()=>{stopAuto();const i=+b.dataset.li;setLine(i);OP.done=false;if(OP.mode==='practice'){opPractice(false)}else{opGoto(i?OP.lines[i].at+1:0,true)}});
  panel.querySelectorAll('[data-ply]').forEach(b=>b.onclick=()=>{stopAuto();opGoto(+b.dataset.ply)});
- if(pr){under.innerHTML=`<button class="btn" id="ph">Hint</button><button class="btn" id="pr">Restart</button><button class="btn" id="pw">Watch instead</button>`;
-  $('#ph').onclick=()=>{if(!yourTurn)return;const g=new Chess(G.fen());const m=g.move(OP.sans[k]);hintSq=m.from;marks();if(OP.hintLvl){arrows([[m.from,m.to,'#2c5cff']])}OP.hintLvl=1;OP.hinted=true};
-  $('#pr').onclick=()=>opPractice(OP.surprise);$('#pw').onclick=()=>{OP.mode='watch';OP.surprise=false;OP.done=false;opGoto(OP.ply,true)}}
+ const pl=panel.querySelector('.plan');pl.querySelector('summary').onclick=()=>setTimeout(()=>{OP.planOpen=pl.open;if(pl.open&&pr&&OP.help==='mem'&&OP.ply<OP.sans.length)OP.hinted=true});
+ if(pr){under.innerHTML=`${k<OP.sans.length?`<button class="btn${OP.hl>=3?'':' pri'}" id="ph">${OP.hl>=3?'Play it for me':'Hint'}</button>`:''}<button class="btn" id="pr">Restart</button><button class="btn" id="pw">Watch instead</button>`;
+  if($('#ph'))$('#ph').onclick=()=>{if(!MODE_OPEN.canMove())return;OP.hinted=true;if(OP.hl>=3){OP.miss++;if(OP.missPly<0)OP.missPly=OP.ply;MODE_OPEN.onMove(expMove(),true);return}OP.hl++;applyHint();snd('move');opPanel()};
+  $('#pr').onclick=()=>opPractice(OP.surprise,true);$('#pw').onclick=toWatch}
  else{under.innerHTML=`<button class="btn" id="b0" aria-label="Start">⏮</button><button class="btn" id="b1" aria-label="Back">◀</button><button class="btn pri" id="ba">${OP.auto?'Pause':'Play line'}</button><button class="btn" id="b2" aria-label="Next">▶</button><button class="btn" id="b3" aria-label="End">⏭</button>`;
   $('#b0').onclick=()=>{stopAuto();opGoto(0)};$('#b1').onclick=()=>{stopAuto();opGoto(OP.ply-1)};$('#b2').onclick=()=>{stopAuto();opGoto(OP.ply+1)};$('#b3').onclick=()=>{stopAuto();opGoto(OP.sans.length)};
-  $('#ba').onclick=()=>{if(OP.auto){stopAuto();opPanel()}else{if(OP.ply>=OP.sans.length)opGoto(0);OP.auto=setInterval(()=>{if(OP.ply>=OP.sans.length){stopAuto();opPanel();return}opGoto(OP.ply+1)},1700);opPanel()}}}}
-function stopAuto(){if(OP.auto){clearInterval(OP.auto);OP.auto=null}}
-function opPractice(sur){stopAuto();OP.mode='practice';OP.surprise=!!sur;if(sur)setLine(0);OP.miss=0;OP.wrong=0;OP.dev=false;
- OP.msg={t:sur?`Play the ${OP.o.name} as ${sideName(OP.o.side)}. Your opponent may play the main line or any sideline. Stay alert!`:`Play the ${OP.lines[OP.li].label.replace('Main line','main line of the '+OP.o.name)} as ${sideName(OP.o.side)}. The board answers with the book reply.`,c:''};
- OP.hintLvl=0;OP.hinted=false;arrows();hintSq=null;opGoto(0,true);opReply()}
+  $('#ba').onclick=()=>{if(OP.auto){stopAuto();opPanel()}else{if(OP.ply>=OP.sans.length)opGoto(0);OP.auto=setInterval(()=>{if(OP.ply>=OP.sans.length){stopAuto();opPanel();return}opGoto(OP.ply+1)},2200);opPanel()}}}}
+function stopAuto(){OP.tok++;if(OP.auto){clearInterval(OP.auto);OP.auto=null}}
+function opPractice(sur,keepHelp,from){stopAuto();ov.classList.remove('on');OP.mode='practice';OP.surprise=!!sur;if(sur&&from==null)setLine(0);
+ if(!keepHelp){const lv=lvOf(OP.o.id,OP.li);OP.help=lv>=2?'mem':lv===1?'clue':'show'}
+ OP.runHelp=HELP.findIndex(h=>h[0]===OP.help);OP.from=from||0;OP.busy=false;OP.userMoves=0;
+ OP.miss=0;OP.wrong=0;OP.dev=false;OP.prepPly=-1;OP.planOpen=null;OP.missPly=-1;OP.hl=0;OP.hinted=false;
+ OP.msg={t:from?'Let\'s practise the tricky part again.':sur?`Play the ${OP.o.name} as ${sideName(OP.o.side)}. Your opponent may play the main line or any sideline. Stay alert!`:`Play the ${OP.lines[OP.li].label.replace('Main line','main line of the '+OP.o.name)} as ${sideName(OP.o.side)}. The board answers with the book reply.`,c:''};
+ arrows();hintSq=null;opGoto(OP.from,true);opReply()}
 function opPick(){const k=OP.ply,h=OP.sans.slice(0,k);const cands=OP.lines.map((l,i)=>i).filter(i=>{const m=OP.lines[i].m;return m.length>k&&h.every((x,j)=>m[j]===x)});
  if(!cands.length)return;const moves=[...new Set(cands.map(i=>OP.lines[i].m[k]))];const mv=moves[Math.floor(Math.random()*moves.length)];
  const pool=cands.filter(i=>OP.lines[i].m[k]===mv);const keep=pool.includes(OP.li)?OP.li:pool[Math.floor(Math.random()*pool.length)];
  if(keep!==OP.li){setLine(keep)}}
-function opReply(){if(OP.ply<OP.sans.length&&G.turn()!==OP.o.side){OP.busy=true;setTimeout(()=>{if(OP.mode!=='practice'||!OP.o)return;OP.busy=false;
-  const before=OP.li;if(OP.surprise)opPick();const L=OP.lines[OP.li];OP.ply++;const m=play(OP.sans[OP.ply-1]);
+function opReply(){if(OP.ply<OP.sans.length&&G.turn()!==OP.o.side){OP.busy=true;const tok=OP.tok;opPanel();setTimeout(()=>{if(tok!==OP.tok||MODE!==MODE_OPEN||OP.mode!=='practice'||!OP.o)return;OP.busy=false;
+  if(OP.surprise)opPick();const L=OP.lines[OP.li];OP.ply++;const m=play(OP.sans[OP.ply-1]);
   if(L.at===OP.ply-1){OP.dev=true;toast('Surprise! '+(L.label+' '+L.name).trim());const c=sqCenter(m.to);burst(c.x,c.y,['#2c5cff','#fff','#f2b51d'],26);flash(m.to,'good');
    OP.msg={t:`Your opponent left the main line with ${mvLab(L.at,OP.sans[L.at])}. ${L.idea}`,c:''}}
-  else if(!OP.msg||OP.msg.c!=='bad')OP.msg={t:OP.notes[OP.ply-1],c:''};opPanel();opFinish()},650)}}
-function opFinish(){if(OP.ply<OP.sans.length)return;const perfect=OP.miss===0&&!OP.hinted;const stars=perfect?3:2;const prev=S.op[OP.o.id]||0;
- if(stars>prev)S.op[OP.o.id]=stars;S.ln=S.ln||{};const ln=S.ln[OP.o.id]=S.ln[OP.o.id]||[];if(!ln.includes(OP.li))ln.push(OP.li);save();
- award(perfect?40:25,lastMv&&lastMv.to);confetti();snd('win');const L=OP.lines[OP.li];const left=OP.lines.length-ln.length;
- setTimeout(()=>{ov.innerHTML=`<div><h2>${perfect?'Flawless!':'Line complete'}</h2><p>${OP.o.name}${OP.li?`, ${(L.label+' '+L.name).trim()}`:', main line'}: ${OP.miss} mistake${OP.miss===1?'':'s'}${OP.hinted?', hint used':''}.</p><p class="stars" style="justify-content:center">${starSvg(stars)}</p><p class="tip">${left>0?`${left} more line${left>1?'s':''} to practise in this opening.`:'You have practised every line of this opening!'}</p><div class="row" style="justify-content:center;margin-top:12px"><button class="btn pri" id="ag">${OP.lines.length>1?'Surprise me again':'Practise again'}</button><button class="btn" id="nx">Next opening</button></div></div>`;ov.classList.add('on');
-  $('#ag').onclick=()=>{ov.classList.remove('on');opPractice(OP.lines.length>1)};$('#nx').onclick=()=>{ov.classList.remove('on');const i=OPENINGS.indexOf(OP.o);opOpen(OPENINGS[(i+1)%OPENINGS.length].id,0)}},700);opPanel()}
+  else OP.msg={t:`${sideName(OP.o.side==='w'?'b':'w')} played <b>${OP.sans[OP.ply-1]}</b>: ${OP.notes[OP.ply-1]}`,c:''};
+  OP.prepPly=-1;opPanel();opFinish()},650)}else opPanel()}
+function opFinish(){if(OP.mode!=='practice'||OP.ply<OP.sans.length)return;const id=OP.o.id,h=OP.runHelp,perfect=OP.miss===0&&!OP.hinted,part=OP.from>0,L=OP.lines[OP.li];
+ if(!part){const stars=perfect&&h===2?3:2;if(stars>(S.op[id]||0))S.op[id]=stars;
+  S.ln=S.ln||{};const ln=S.ln[id]=S.ln[id]||[];if(!ln.includes(OP.li))ln.push(OP.li);
+  S.lv=S.lv||{};S.lv[id]=S.lv[id]||{};const got=perfect||h===0?h+1:h;if(got>(S.lv[id][OP.li]||0))S.lv[id][OP.li]=got;save()}
+ award(part?5:perfect?(h===2?40:25):15,lastMv&&lastMv.to);confetti();snd('win');
+ const lv=lvOf(id,OP.li),nxt=HELP[Math.min(lv,2)],ms=`${OP.miss} mistake${OP.miss===1?'':'s'}`;
+ const title=part?(OP.miss?'Getting there':'Fixed it!'):perfect?(h===2?'Flawless from memory!':'Well done!'):'Line complete';
+ const sub=part?`You replayed the tricky part with ${ms}. Now try the whole line.`:`${OP.o.name}, ${OP.li?(L.label+' '+L.name).trim():'main line'}: ${ms} with ${HELP[h][1]}.`;
+ const tip=part?'':lv>=3?'You know this line by heart. Try Surprise me or another line.':`Next step: <b>${nxt[1]}</b>. ${nxt[2]}`;
+ setTimeout(()=>{if(OP.mode!=='practice'||OP.ply<OP.sans.length)return;
+  ov.innerHTML=`<div><h2>${title}</h2><p>${sub}</p>${part?'':`<p class="big">${dots(lv)}</p><p class="tip">${tip}</p>`}<div class="row" style="justify-content:center;margin-top:12px">${OP.missPly>=0?'<button class="btn pri" id="rm">Retry from my mistake</button>':''}${part?`<button class="btn${OP.missPly>=0?'':' pri'}" id="ag">Whole line</button>`:`${lv<3?`<button class="btn${OP.missPly>=0?'':' pri'}" id="nl">Next: ${nxt[1]}</button>`:''}<button class="btn" id="ag">Again</button>`}<button class="btn" id="nx">Next opening</button></div></div>`;ov.classList.add('on');
+  const rm=$('#rm');if(rm)rm.onclick=()=>opPractice(false,true,Math.max(0,OP.missPly-2));
+  const nl=$('#nl');if(nl)nl.onclick=()=>{OP.help=nxt[0];opPractice(false,true)};
+  $('#ag').onclick=()=>opPractice(OP.surprise,true);$('#nx').onclick=()=>{ov.classList.remove('on');const i=OPENINGS.indexOf(OP.o);opOpen(OPENINGS[(i+1)%OPENINGS.length].id,0)}},700);opPanel()}
 const MODE_OPEN={canMove:()=>OP.o&&OP.mode==='practice'&&!OP.busy&&OP.ply<OP.sans.length&&G.turn()===OP.o.side,
- onMove(m){const exp=OP.sans[OP.ply];if(strip(m.san)===strip(exp)){hintSq=null;arrows();OP.hintLvl=0;OP.wrong=0;OP.ply++;play(m);flash(m.to,'good');snd('good');streak(true);
-   const c=sqCenter(m.to);burst(c.x,c.y,['#1d9a57','#7be0a5','#fff'],14);OP.msg={t:'Correct! '+OP.notes[OP.ply-1],c:'good'};opPanel();opFinish();opReply()}
-  else{OP.miss++;OP.wrong++;streak(false);sel=null;render();flash(m.to,'bad');shake();snd('bad');
-   OP.msg={t:`${m.san} is not the book move here. ${OP.wrong>=2?'Look at the highlighted piece.':OP.dev?'Remember how to react: '+OP.lines[OP.li].idea:'Think about the opening idea and try again.'}`,c:'bad'};
-   if(OP.wrong>=2){const g=new Chess(G.fen());const x=g.move(exp);hintSq=x.from;OP.hinted=true}opPanel()}}};
+ onMove(m,auto){const exp=OP.sans[OP.ply];if(strip(m.san)===strip(exp)){hintSq=null;arrows();OP.wrong=0;OP.ply++;OP.userMoves++;play(m.san);
+   if(!auto){flash(m.to,'good');snd('good');streak(true);const c=sqCenter(m.to);burst(c.x,c.y,['#1d9a57','#7be0a5','#fff'],14)}
+   OP.msg={t:(auto?'Here it is: ':'Correct! ')+OP.notes[OP.ply-1],c:auto?'':'good'};opPanel();opFinish();opReply()}
+  else{OP.miss++;OP.wrong++;if(OP.missPly<0)OP.missPly=OP.ply;OP.hinted=true;streak(false);sel=null;render();flash(m.to,'bad');shake();snd('bad');
+   OP.hl=Math.min(3,Math.max(OP.hl+1,OP.help==='show'?3:OP.help==='clue'?2:1));applyHint();
+   OP.msg={t:`${m.san} is not the move in this line. ${OP.hl>=3?'Follow the blue arrow.':'Use the clue below and try again.'}`,c:'bad'};opPanel()}}};
 // ===== Tactics =====
 const TZ={th:'all',i:0,solved:false,fails:0,hint:0,busy:false,played:[],node:null};
 const tzList=()=>TZ.th==='all'?PUZZLES:PUZZLES.filter(p=>p.t===TZ.th);
